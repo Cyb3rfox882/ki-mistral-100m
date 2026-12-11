@@ -16,13 +16,21 @@ pip install torch numpy tiktoken pyarrow huggingface_hub
 ```bash
 python prepare_data.py
 ```
-Erzeugt `data/train_raw.txt` (~250 MB, ~67.000 Artikel).
+Erzeugt `data/train_raw.txt` (~250 MB). Artikel über Orte (Gemeinden, Städte, Landkreise, Ortsteile …)
+und „Liste …"-Artikel werden herausgefiltert; mit `--keep-places` bleiben sie drin. Reicht ein
+Wikipedia-Shard nach dem Filtern nicht für das Ziel, wird automatisch der nächste geladen.
 
 ## 2. Training
 ```bash
 python train.py --data data/train_raw.txt --batch-size 8 --max-steps 10000
 ```
-- Checkpoints landen in `checkpoints/`
+- Checkpoints landen in `checkpoints/` (`--out-dir`), geschrieben wird atomar (erst `.tmp`, dann Umbenennen)
+- **Resume:** Liegt dort ein `checkpoint.pt`, geht das Training automatisch bei dessen Step weiter
+  (Modell, Optimizer und Step werden geladen). `--max-steps` ist die Gesamtzahl der Steps.
+  `--fresh` ignoriert den Checkpoint und startet bei Step 0.
+- Bei Abbruch (Strg+C / „Ausführung unterbrechen" in Colab) wird vor dem Beenden gespeichert
+- Alle `--save-every` Steps wird zusätzlich der Validation-Loss auf den letzten 5 % der Daten ausgegeben
+- Zeigt `--out-dir` nach `/content/drive` und die Drive ist nicht eingebunden, bricht das Skript ab
 - Auf NVIDIA-GPU wird automatisch Mixed Precision (bf16) genutzt
 - Mit `--prompt "Einstiegstext"` generiert das Modell nach dem Training weiter
 
